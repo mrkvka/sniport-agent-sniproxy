@@ -1,0 +1,6 @@
+---
+- name: Deploy sniproxy-sync to nodes
+  hosts: nodes
+  become: yes
+  roles:
+    - sniproxy-node

@@ -1,0 +1,17 @@
+services:
+  sniproxy:
+    build: .
+    image: sniproxy-sync:latest
+    container_name: sniproxy-sync
+    network_mode: host
+    restart: always
+    environment:
+      - SYNC_INTERVAL={{ sniproxy_sync_interval }}
+      - LISTEN_PORT={{ sniproxy_listen_port }}
+      - PROC_PATH=/host-proc
+    volumes:
+      - /proc:/host-proc:ro
+      - sniproxy-data:/data
+
+volumes:
+  sniproxy-data:

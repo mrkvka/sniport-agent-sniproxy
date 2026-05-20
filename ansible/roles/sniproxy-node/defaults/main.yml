@@ -1,0 +1,5 @@
+panel_ip: "91.84.98.82"
+monitoring_ip: "95.142.42.195"
+sniproxy_sync_interval: 30
+sniproxy_listen_port: 443
+sniproxy_install_dir: /root/sniproxy

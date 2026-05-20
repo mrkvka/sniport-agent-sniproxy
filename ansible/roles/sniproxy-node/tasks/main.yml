@@ -1,0 +1,70 @@
+---
+- name: Install required packages
+  apt:
+    name:
+      - nftables
+      - docker.io
+      - docker-compose-plugin
+    state: present
+    update_cache: yes
+
+- name: Create sniproxy-sync directory
+  file:
+    path: "{{ sniproxy_install_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Copy project files
+  copy:
+    src: "{{ item }}"
+    dest: "{{ sniproxy_install_dir }}/{{ item | basename }}"
+    mode: "0644"
+  loop:
+    - ../../../../Dockerfile
+    - ../../../../sync-daemon.js
+    - ../../../../entrypoint.sh
+  notify: restart sniproxy-sync
+
+- name: Make entrypoint executable
+  file:
+    path: "{{ sniproxy_install_dir }}/entrypoint.sh"
+    mode: "0755"
+
+- name: Deploy docker-compose.yml
+  template:
+    src: docker-compose.yml.j2
+    dest: "{{ sniproxy_install_dir }}/docker-compose.yml"
+    mode: "0644"
+  notify: restart sniproxy-sync
+
+- name: Deploy nftables config
+  template:
+    src: nftables.conf.j2
+    dest: /etc/nftables.conf
+    mode: "0644"
+  notify: reload nftables
+
+- name: Enable nftables on boot
+  systemd:
+    name: nftables
+    enabled: yes
+    state: started
+
+- name: Apply nftables rules
+  command: nft -f /etc/nftables.conf
+
+- name: Remove old sniproxy (host-level)
+  shell: pkill -9 sniproxy || true
+  changed_when: false
+
+- name: Build and start sniproxy-sync container
+  community.docker.docker_compose_v2:
+    project_src: "{{ sniproxy_install_dir }}"
+    state: present
+    build: always
+  register: compose_result
+
+- name: Show compose result
+  debug:
+    var: compose_result.stdout
+  when: compose_result is defined
